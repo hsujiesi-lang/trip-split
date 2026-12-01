@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>旅行分帳</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅行分帳">
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --ink:#1c2422; --sub:#66736f; --line:#e3e8e6;
+  --brand:#0f766e; --brand-soft:#d9f0ec; --pos:#0f8a4f; --neg:#c2410c; --accent:#b45309;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#111716; --card:#1a2220; --ink:#e7eeec; --sub:#93a29e; --line:#2a3532;
+  --brand:#2dd4bf; --brand-soft:#123a35; --pos:#4ade80; --neg:#fb923c; --accent:#fbbf24;
+  --shadow:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+@media (prefers-color-scheme: dark){header{background:#0d2b28;color:var(--ink)}}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);color:inherit;border:0;border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h2{font-size:14px;color:var(--sub);margin:0 0 10px;font-weight:600;letter-spacing:.02em}
+.trip-item{display:flex;align-items:center;gap:12px;cursor:pointer}
+.trip-item .emoji{font-size:28px;width:44px;height:44px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center}
+.trip-item .t{font-weight:600;font-size:16px}
+.trip-item .s{color:var(--sub);font-size:13px}
+.trip-item .amt{margin-left:auto;font-weight:600;text-align:right}
+.big{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:var(--sub);font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--sub)}
+.stat .v{font-size:18px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--sub);font-weight:500;text-align:right;padding:4px 0}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 0;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--brand)}
+.cat-row{margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-size:14px;color:var(--sub);cursor:pointer}
+.tabs button.on{background:var(--brand);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){.tabs button.on{color:#06201d}}
+.exp{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.exp:first-of-type{border-top:0}
+.exp .ic{font-size:22px;width:38px;height:38px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none}
+.exp .mid{flex:1;min-width:0}
+.exp .mid .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp .mid .s{font-size:12px;color:var(--sub)}
+.exp .r{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--brand-soft);color:var(--brand);margin-left:4px;vertical-align:1px}
+.tag.c{background:#fdecd2;color:var(--accent)}
+@media (prefers-color-scheme: dark){.tag.c{background:#3a2a10}}
+.date-h{font-size:12px;color:var(--sub);margin:14px 0 4px;font-weight:600}
+.settle{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.settle:first-of-type{border-top:0}
+.settle .who{flex:1}
+.settle .arrow{color:var(--sub);margin:0 4px}
+.settle .m{font-weight:700;font-size:17px}
+.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--brand);color:#fff;border:0;border-radius:28px;padding:14px 22px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(15,118,110,.35);cursor:pointer;z-index:4}
+@media (prefers-color-scheme: dark){.fab{color:#06201d}}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+@media (prefers-color-scheme: dark){.btn{color:#06201d}}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:none;color:var(--neg);border:1px solid var(--neg)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.btn.block{width:100%}
+.empty{text-align:center;color:var(--sub);padding:30px 10px}
+/* sheet */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3 button{border:0;background:none;font-size:22px;color:var(--sub);cursor:pointer}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px;font-weight:600}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme: dark){.chip.on{color:#06201d}}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;border:1px solid var(--line)}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cust{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cust span{width:80px;flex:none;font-weight:600}
+.cust input{flex:1}
+.hint{font-size:13px;padding:8px 10px;border-radius:10px;margin-top:8px;background:var(--bg)}
+.hint.bad{color:var(--neg)} .hint.ok{color:var(--pos)}
+.mem-row{display:flex;gap:8px;margin-bottom:8px}
+.mem-row button{flex:none;width:44px}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#1c2422;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-color-scheme: dark){.toast{background:#e7eeec;color:#111716}}
+.person{display:flex;align-items:center;gap:6px}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+</style>
+</head>
+<body>
+<header>
+  <button id="backBtn" style="display:none">‹ 返回</button>
+  <h1 id="title">旅行分帳</h1>
+  <span id="sync" style="font-size:12px;opacity:.85;display:none"></span>
+  <button id="menuBtn">⋯</button>
+</header>
+<main id="app"></main>
+<button class="fab" id="fab">＋ 新增</button>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<script src="firebase-config.js"></script>
+
+<script>
+/* ========= 資料 ========= */
+const KEY = 'tripSplit.v1';
+const CATS = [
+  {id:'food',e:'🍜',n:'餐飲'},{id:'transport',e:'🚕',n:'交通'},{id:'hotel',e:'🏨',n:'住宿'},
+  {id:'ticket',e:'🎟️',n:'門票'},{id:'shop',e:'🛍️',n:'購物'},{id:'snack',e:'🍡',n:'點心'},{id:'drink',e:'🧋',n:'飲料'},
+  {id:'other',e:'📦',n:'其他'}
+];
+const COLORS = ['#0f766e','#c2410c','#7c3aed','#be185d','#1d4ed8','#a16207','#15803d','#9f1239'];
+const TRIP_EMOJI = ['✈️','🏝️','🏔️','🚄','🍜','🎡','🏯','🌸'];
+
+let S = load();
+let view = {page:'home', tripId:null, tab:'overview'};
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || {trips:[]}; }catch(e){ return {trips:[]}; }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('儲存失敗'); } }
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const trip = () => S.trips.find(t => t.id === view.tripId);
+const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 金額一律用「分」(整數) 計算，避免浮點誤差 */
+const toCents = v => Math.round(v * 100);
+function fmt(c, t){
+  const cur = (t || trip())?.currency || '';
+  const n = c/100;
+  const s = Math.abs(n).toLocaleString('zh-TW', {minimumFractionDigits: n%1 ? 2:0, maximumFractionDigits:2});
+  return (n < 0 ? '-' : '') + cur + s;
+}
+/* 輸入欄位支援簡單算式，例如 120+80*2 */
+function calc(str){
+  str = String(str||'').replace(/[，,\s]/g,'').replace(/×/g,'*').replace(/÷/g,'/');
+  if(!str) return null;
+  if(!/^[\d+\-*/().]+$/.test(str)) return NaN;
+  try{ const v = Function('"use strict";return ('+str+')')(); return isFinite(v) ? v : NaN; }catch(e){ return NaN; }
+}
+
+/* ========= 計算 ========= */
+// 回傳每個人在這筆的「應負擔」金額 {memberId: cents}
+function sharesOf(x){
+  if(x.type === 'transfer') return {[x.to]: x.amount};
+  if(x.mode === 'custom') return {...x.custom};
+  const ps = x.participants || [];
+  const out = {}; if(!ps.length) return out;
+  const base = Math.floor(x.amount / ps.length);
+  let rem = x.amount - base*ps.length;
+  ps.forEach(id => { out[id] = base + (rem > 0 ? 1 : 0); if(rem>0) rem--; });
+  return out;
+}
+function summary(t){
+  const m = {};
+  t.members.forEach(p => m[p.id] = {paid:0, owe:0, spent:0, paidExp:0});
+  let total = 0; const cats = {};
+  t.expenses.forEach(x => {
+    const sh = sharesOf(x);
+    if(m[x.payer]) m[x.payer].paid += x.amount;
+    for(const id in sh) if(m[id]) m[id].owe += sh[id];
+    if(x.type !== 'transfer'){
+      total += x.amount;
+      cats[x.cat] = (cats[x.cat]||0) + x.amount;
+      for(const id in sh) if(m[id]) m[id].spent += sh[id];
+      if(m[x.payer]) m[x.payer].paidExp += x.amount;
+    }
+  });
+  t.members.forEach(p => m[p.id].net = m[p.id].paid - m[p.id].owe);
+  return {m, total, cats};
+}
+// 最少轉帳次數的結算建議（貪婪：最大債主對最大債務人）
+function settlements(t){
+  const {m} = summary(t);
+  const cr = [], db = [];
+  t.members.forEach(p => { const n = m[p.id].net; if(n > 0) cr.push({id:p.id, v:n}); else if(n < 0) db.push({id:p.id, v:-n}); });
+  const res = [];
+  while(cr.length && db.length){
+    cr.sort((a,b)=>b.v-a.v); db.sort((a,b)=>b.v-a.v);
+    const c = cr[0], d = db[0], v = Math.min(c.v, d.v);
+    if(v > 0) res.push({from:d.id, to:c.id, v});
+    c.v -= v; d.v -= v;
+    if(c.v <= 0) cr.shift(); if(d.v <= 0) db.shift();
+  }
+  return res;
+}
+const nameOf = (t,id) => t.members.find(p=>p.id===id)?.name || '（已移除）';
+const colorOf = (t,id) => COLORS[Math.max(0,t.members.findIndex(p=>p.id===id)) % COLORS.length];
+const av = (t,id) => `<span class="av" style="background:${colorOf(t,id)}">${esc(nameOf(t,id).slice(0,1))}</span>`;
+const catOf = id => CATS.find(c=>c.id===id) || CATS[CATS.length-1];
+
+/* ========= 畫面 ========= */
+const $ = s => document.querySelector(s);
+function render(){
+  const app = $('#app');
+  $('#backBtn').style.display = view.page === 'home' ? 'none' : '';
+  const ct = view.page === 'trip' && trip()?.cloud;
+  $('#sync').style.display = ct ? '' : 'none';
+  $('#sync').textContent = {ok:'☁️ 已同步', pending:'⏳ 上傳中', offline:'📴 離線', error:'⚠️ 同步失敗'}[syncState] || '☁️ 連線中';
+  if(view.page === 'home'){
+    $('#title').textContent = '旅行分帳';
+    $('#fab').textContent = '＋ 新旅程';
+    app.innerHTML = renderHome();
+  }else{
+    const t = trip(); if(!t){ view.page='home'; return render(); }
+    $('#title').textContent = (t.emoji||'✈️') + ' ' + t.name;
+    $('#fab').textContent = '＋ 記一筆';
+    app.innerHTML = renderTrip(t);
+  }
+  $('#fab').style.display = '';
+}
+function renderHome(){
+  if(!S.trips.length) return `<div class="card empty"><div style="font-size:42px">🧳</div><p>還沒有旅程<br>按右下角「新旅程」開始記帳吧！</p></div>`;
+  return S.trips.slice().sort((a,b)=>b.created-a.created).map(t => {
+    const {total} = summary(t);
+    return `<div class="card trip-item" data-trip="${t.id}">
+      <div class="emoji">${t.emoji||'✈️'}</div>
+      <div><div class="t">${esc(t.name)}${t.cloud?'<span class="tag">☁️ 共享</span>':''}</div><div class="s">${t.members.map(p=>esc(p.name)).join('、')} · ${t.expenses.filter(x=>x.type!=='transfer').length} 筆</div></div>
+      <div class="amt">${fmt(total,t)}<div class="muted">總花費</div></div></div>`;
+  }).join('');
+}
+function renderTrip(t){
+  const tabs = [['overview','總覽'],['list','明細'],['settle','結算']];
+  let h = `<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${view.tab===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(view.tab === 'overview') h += renderOverview(t);
+  else if(view.tab === 'list') h += renderList(t);
+  else h += renderSettle(t);
+  return h;
+}
+function renderOverview(t){
+  const {m, total, cats} = summary(t);
+  const n = t.members.length || 1;
+  const days = new Set(t.expenses.filter(x=>x.type!=='transfer').map(x=>x.date)).size;
+  let h = `<div class="card"><h2>總花費</h2><div class="big">${fmt(total,t)}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">每人平均</div><div class="v">${fmt(Math.round(total/n),t)}</div></div>
+      <div class="stat"><div class="k">${days?`共 ${days} 天・日均`:'日均'}</div><div class="v">${fmt(days?Math.round(total/days):0,t)}</div></div>
+    </div></div>`;
+  h += `<div class="card"><h2>各自花費</h2><table>
+    <tr><th>成員</th><th>實際消費</th><th>先付了</th><th>差額</th></tr>
+    ${t.members.map(p => { const r = m[p.id];
+      return `<tr><td><span class="person">${av(t,p.id)}${esc(p.name)}</span></td><td>${fmt(r.spent,t)}</td><td>${fmt(r.paidExp,t)}</td>
+      <td class="${r.net>0?'pos':r.net<0?'neg':''}">${r.net>0?'+':''}${fmt(r.net,t)}</td></tr>`;}).join('')}
+    </table><p class="muted" style="margin:10px 0 0">「實際消費」是自己吃/用掉的部分（非 AA 的會照實際金額算）；差額 + 代表別人要還你，− 代表你要還別人（已扣除還款紀錄）。</p></div>`;
+  const ck = Object.keys(cats).sort((a,b)=>cats[b]-cats[a]);
+  if(ck.length){
+    h += `<div class="card"><h2>分類</h2>${ck.map(k => { const c = catOf(k), v = cats[k];
+      return `<div class="cat-row"><div class="row"><span>${c.e} ${c.n}</span><span>${fmt(v,t)} <span class="muted">${Math.round(v/total*100)}%</span></span></div><div class="bar"><i style="width:${v/total*100}%"></i></div></div>`;
+    }).join('')}</div>`;
+  }
+  if(t.missing) h = `<div class="card hint bad">這個共享旅程已經不存在雲端（可能被刪除），目前顯示的是這台裝置的舊資料。</div>` + h;
+  h += `<div class="card"><div class="row"><h2 style="margin:0">成員</h2><span><button class="btn sm" data-act="share">${t.cloud?'🔗 分享連結':'🔗 分享給旅伴'}</button> <button class="btn ghost sm" data-act="editTrip">編輯旅程</button></span></div>
+    <div class="chips" style="margin-top:10px">${t.members.map(p=>`<span class="person">${av(t,p.id)}${esc(p.name)}</span>`).join('&nbsp;&nbsp;')}</div></div>`;
+  return h;
+}
+function renderList(t){
+  if(!t.expenses.length) return `<div class="card empty">還沒有紀錄，按「記一筆」新增</div>`;
+  const xs = t.expenses.slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || b.created-a.created);
+  let h = '', cur = null, buf = '';
+  const flush = () => { if(buf) h += `<div class="card" style="padding:6px 16px">${buf}</div>`; buf=''; };
+  xs.forEach(x => {
+    if(x.date !== cur){ flush(); cur = x.date;
+      const dayTotal = xs.filter(y=>y.date===cur && y.type!=='transfer').reduce((s,y)=>s+y.amount,0);
+      h += `<div class="date-h row"><span>${fmtDate(cur)}</span><span>${dayTotal?fmt(dayTotal,t):''}</span></div>`; }
+    if(x.type === 'transfer'){
+      buf += `<div class="exp" data-exp="${x.id}"><div class="ic">💸</div><div class="mid"><div class="t">還款</div>
+        <div class="s">${esc(nameOf(t,x.payer))} → ${esc(nameOf(t,x.to))}</div></div><div class="r">${fmt(x.amount,t)}</div></div>`;
+    }else{
+      const c = catOf(x.cat), sh = sharesOf(x);
+      const detail = x.mode==='custom'
+        ? Object.keys(sh).filter(id=>sh[id]).map(id=>`${esc(nameOf(t,id))} ${fmt(sh[id],t)}`).join('・')
+        : (x.participants.length === t.members.length ? '全員平分' : x.participants.map(id=>esc(nameOf(t,id))).join('、')+' 平分');
+      buf += `<div class="exp" data-exp="${x.id}"><div class="ic">${c.e}</div><div class="mid">
+        <div class="t">${esc(x.title||c.n)}${x.mode==='custom'?'<span class="tag c">各付各的</span>':''}</div>
+        <div class="s">${esc(nameOf(t,x.payer))} 先付・${detail}</div></div>
+        <div class="r"><b>${fmt(x.amount,t)}</b></div></div>`;
+    }
+  });
+  flush();
+  return h;
+}
+function fmtDate(d){
+  if(!d) return '未填日期';
+  const dt = new Date(d+'T00:00'); return `${dt.getMonth()+1}/${dt.getDate()}（${'日一二三四五六'[dt.getDay()]}）`;
+}
+function renderSettle(t){
+  const st = settlements(t);
+  const {m} = summary(t);
+  let h = `<div class="card"><h2>誰該付給誰</h2>`;
+  if(!t.expenses.length) h += `<div class="empty">還沒有紀錄</div>`;
+  else if(!st.length) h += `<div class="empty">🎉 已經結清，大家互不相欠！</div>`;
+  else h += st.map((s,i) => `<div class="settle"><div class="who person">${av(t,s.from)}<b>${esc(nameOf(t,s.from))}</b><span class="arrow">付給 →</span>${av(t,s.to)}<b>${esc(nameOf(t,s.to))}</b></div>
+      <div class="m">${fmt(s.v,t)}</div><button class="btn sm" data-pay="${i}">已還</button></div>`).join('');
+  h += `</div>`;
+  h += `<div class="card"><h2>計算過程</h2><table><tr><th>成員</th><th>付出(含還款)</th><th>應負擔</th><th>結餘</th></tr>
+    ${t.members.map(p=>{const r=m[p.id];return `<tr><td>${esc(p.name)}</td><td>${fmt(r.paid,t)}</td><td>${fmt(r.owe,t)}</td><td class="${r.net>0?'pos':r.net<0?'neg':''}">${r.net>0?'+':''}${fmt(r.net,t)}</td></tr>`}).join('')}
+    </table><p class="muted" style="margin:10px 0 0">結餘 = 付出 − 應負擔。按「已還」會自動新增一筆還款紀錄，結算就會歸零。</p></div>
+    <button class="btn ghost block" data-act="copySettle">📋 複製結算文字（傳給對方）</button>`;
+  return h;
+}
+
+/* ========= 表單 ========= */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#mask').classList.add('on'); $('#fab').style.display='none'; }
+function closeSheet(){ $('#mask').classList.remove('on'); $('#fab').style.display=''; }
+function toast(s){ const el=$('#toast'); el.textContent=s; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1800); }
+
+function tripForm(t){
+  const isNew = !t;
+  t = t || {name:'', currency:'¥', emoji:'✈️', members:[{id:uid(),name:''},{id:uid(),name:''}]};
+  const used = new Set((t.expenses||[]).flatMap(x=>[x.payer, x.to, ...Object.keys(sharesOf(x))]));
+  window._tf = {isNew, id:t.id, emoji:t.emoji||'✈️', members:t.members.map(p=>({...p, locked: used.has(p.id)}))};
+  const draw = () => {
+    const f = window._tf;
+    openSheet(`<h3>${isNew?'新增旅程':'編輯旅程'}<button data-act="close">×</button></h3>
+      <label class="f">旅程名稱</label><input id="tName" placeholder="例如：廈門三天兩夜" value="${esc(document.getElementById('tName')?.value ?? t.name)}">
+      <label class="f">圖示</label><div class="chips">${TRIP_EMOJI.map(e=>`<button class="chip ${f.emoji===e?'on':''}" data-emoji="${e}">${e}</button>`).join('')}</div>
+      <label class="f">幣別符號</label><div class="chips">${['¥','NT$','$','€','₩','฿'].map(c=>`<button class="chip" data-cur="${esc(c)}">${c}</button>`).join('')}</div>
+      <input id="tCur" style="margin-top:8px" value="${esc(document.getElementById('tCur')?.value ?? t.currency)}" placeholder="例如 ¥">
+      <label class="f">成員</label>
+      ${f.members.map((p,i)=>`<div class="mem-row"><input data-mem="${i}" placeholder="名字（例如：我、男友）" value="${esc(p.name)}">
+        <button class="btn ghost" data-delmem="${i}" ${p.locked?'disabled title="已有紀錄，無法刪除"':''}>${p.locked?'🔒':'−'}</button></div>`).join('')}
+      <button class="btn ghost sm" data-act="addMem">＋ 加成員</button>
+      <div class="actions">${isNew?'':`<button class="btn danger" data-act="delTrip">刪除旅程</button>`}<button class="btn" data-act="saveTrip">${isNew?'建立':'儲存'}</button></div>`);
+  };
+  window._tf.draw = draw; draw();
+}
+function syncMembers(){ document.querySelectorAll('[data-mem]').forEach(el => window._tf.members[+el.dataset.mem].name = el.value); }
+function saveTrip(){
+  syncMembers();
+  const f = window._tf, name = $('#tName').value.trim(), cur = $('#tCur').value.trim();
+  const members = f.members.map(p=>({id:p.id, name:p.name.trim()})).filter(p=>p.name);
+  if(!name) return toast('請輸入旅程名稱');
+  if(members.length < 2) return toast('至少要兩位成員');
+  if(new Set(members.map(p=>p.name)).size !== members.length) return toast('成員名字不能重複');
+  const lostLocked = f.members.some(p=>p.locked && !p.name.trim());
+  if(lostLocked) return toast('有紀錄的成員名字不能清空');
+  if(f.isNew){
+    const t = {id:uid(), name, currency:cur, emoji:f.emoji, members, expenses:[], created:Date.now()};
+    S.trips.push(t); view = {page:'trip', tripId:t.id, tab:'overview'};
+  }else{
+    const t = S.trips.find(x=>x.id===f.id); Object.assign(t, {name, currency:cur, emoji:f.emoji, members});
+    cloudMeta(t);
+  }
+  save(); closeSheet(); render();
+}
+
+function expForm(x){
+  const t = trip(); const isNew = !x;
+  if(x && x.type === 'transfer') return transferForm(x);
+  x = x || {title:'', amount:0, cat:'food', date: lastDate(t), payer: t.members[0].id, mode:'equal', participants: t.members.map(p=>p.id), custom:{}};
+  window._ef = {isNew, id:x.id, cat:x.cat, payer:x.payer, mode:x.mode, participants:[...(x.participants||t.members.map(p=>p.id))],
+    custom: Object.fromEntries(t.members.map(p=>[p.id, x.custom && x.custom[p.id] != null ? String(x.custom[p.id]/100) : '']))};
+  openSheet(`<h3>${isNew?'記一筆':'編輯紀錄'}<button data-act="close">×</button></h3>
+    <label class="f">金額（可輸入算式，例如 300+400）</label><input id="eAmt" inputmode="decimal" placeholder="0" value="${x.amount? x.amount/100 : ''}">
+    <label class="f">項目</label><input id="eTitle" placeholder="例如：沙茶麵、鼓浪嶼船票" value="${esc(x.title)}">
+    <label class="f">分類</label><div class="chips" id="catChips"></div>
+    <label class="f">日期</label><input id="eDate" type="date" value="${x.date||today()}">
+    <label class="f">誰先付的</label><div class="chips" id="payChips"></div>
+    <label class="f">怎麼分</label>
+    <div class="seg" id="modeSeg"><button data-mode="equal">平分</button><button data-mode="custom">各付各的（自訂金額）</button></div>
+    <div id="splitBox" style="margin-top:10px"></div>
+    <div class="actions">${isNew?'':`<button class="btn danger" data-act="delExp">刪除</button>`}<button class="btn" data-act="saveExp">儲存</button></div>`);
+  drawExp();
+}
+function lastDate(t){ return today(); }
+function drawExp(){
+  const t = trip(), f = window._ef;
+  $('#catChips').innerHTML = CATS.map(c=>`<button class="chip ${f.cat===c.id?'on':''}" data-cat="${c.id}">${c.e} ${c.n}</button>`).join('');
+  $('#payChips').innerHTML = t.members.map(p=>`<button class="chip ${f.payer===p.id?'on':''}" data-payer="${p.id}">${esc(p.name)}</button>`).join('');
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.mode===f.mode));
+  const box = $('#splitBox');
+  if(f.mode === 'equal'){
+    box.innerHTML = `<div class="muted" style="margin-bottom:6px">誰要分攤（點選切換）</div><div class="chips">${t.members.map(p=>`<button class="chip ${f.participants.includes(p.id)?'on':''}" data-part="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="hint" id="splitHint"></div>`;
+  }else{
+    box.innerHTML = `<div class="muted" style="margin-bottom:8px">填每個人實際吃/用了多少（沒吃填 0 或留空）</div>
+      ${t.members.map(p=>`<div class="cust"><span>${esc(p.name)}</span><input inputmode="decimal" data-cust="${p.id}" placeholder="0" value="${esc(f.custom[p.id])}"></div>`).join('')}
+      <div class="chips" style="margin-top:4px"><button class="chip" data-act="fillRest">剩下的平分給大家</button><button class="chip" data-act="sumToTotal">總額 = 加總</button></div>
+      <div class="hint" id="splitHint"></div>`;
+  }
+  updateHint();
+}
+function readCustom(){ const f = window._ef, out = {}; let sum = 0, bad = false;
+  for(const id in f.custom){ const v = calc(f.custom[id]); if(v === null) continue; if(isNaN(v) || v < 0){ bad = true; continue; } out[id] = toCents(v); sum += out[id]; }
+  return {out, sum, bad};
+}
+function updateHint(){
+  const t = trip(), f = window._ef, el = $('#splitHint'); if(!el) return;
+  const a = calc($('#eAmt').value), amt = a && !isNaN(a) ? toCents(a) : 0;
+  if(f.mode === 'equal'){
+    const n = f.participants.length;
+    el.className = 'hint' + (n ? '' : ' bad');
+    el.textContent = n ? `每人 ${fmt(Math.round(amt/n),t)}（${n} 人）` : '至少選一個人';
+  }else{
+    const {sum, bad} = readCustom(), diff = amt - sum;
+    if(bad){ el.className='hint bad'; el.textContent='有金額格式不正確'; return; }
+    el.className = 'hint ' + (diff === 0 && amt ? 'ok' : 'bad');
+    el.textContent = !amt ? `加總 ${fmt(sum,t)}（總額還沒填，可按「總額 = 加總」）`
+      : diff === 0 ? `✓ 加總剛好 ${fmt(sum,t)}` : diff > 0 ? `還有 ${fmt(diff,t)} 沒分配（例如共用的菜、服務費）` : `超過總額 ${fmt(-diff,t)}`;
+  }
+}
+function saveExp(){
+  const t = trip(), f = window._ef;
+  const a = calc($('#eAmt').value);
+  let amount = a && !isNaN(a) ? toCents(a) : 0;
+  const rec = {title: $('#eTitle').value.trim(), cat:f.cat, date: $('#eDate').value, payer:f.payer, mode:f.mode};
+  if(f.mode === 'equal'){
+    if(!amount || amount < 0) return toast('請輸入金額');
+    if(!f.participants.length) return toast('至少選一個人分攤');
+    rec.participants = t.members.map(p=>p.id).filter(id=>f.participants.includes(id));
+  }else{
+    const {out, sum, bad} = readCustom();
+    if(bad) return toast('自訂金額格式不正確');
+    if(!amount) amount = sum;
+    if(!amount) return toast('請輸入金額');
+    if(sum !== amount) return toast(sum < amount ? `還有 ${fmt(amount-sum,t)} 沒分配` : `各人金額超過總額 ${fmt(sum-amount,t)}`);
+    rec.custom = out; rec.participants = Object.keys(out).filter(id=>out[id]>0);
+  }
+  rec.amount = amount;
+  let x;
+  if(f.isNew){ x = {id:uid(), created:Date.now(), ...rec}; t.expenses.push(x); }
+  else{
+    x = t.expenses.find(y=>y.id===f.id);
+    if(!x){ closeSheet(); render(); return toast('這筆已被旅伴刪除'); }
+    Object.assign(x, rec); if(rec.mode==='equal') delete x.custom;
+  }
+  cloudExp(t, x);
+  save(); closeSheet(); render(); toast('已儲存');
+}
+function transferForm(x){
+  const t = trip();
+  window._xf = {id:x.id, from:x.payer, to:x.to};
+  openSheet(`<h3>還款紀錄<button data-act="close">×</button></h3>
+    <p>${esc(nameOf(t,x.payer))} 還給 ${esc(nameOf(t,x.to))}</p>
+    <label class="f">金額</label><input id="xAmt" inputmode="decimal" value="${x.amount/100}">
+    <label class="f">日期</label><input id="xDate" type="date" value="${x.date||today()}">
+    <div class="actions"><button class="btn danger" data-act="delExp">刪除</button><button class="btn" data-act="saveXfer">儲存</button></div>`);
+  window._ef = {id:x.id};
+}
+
+/* ========= 事件 ========= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-trip],[data-tab],[data-exp],[data-act],[data-emoji],[data-cur],[data-delmem],[data-cat],[data-payer],[data-mode],[data-part],[data-pay]');
+  if(!el) { if(e.target.id==='mask') closeSheet(); return; }
+  const d = el.dataset, t = trip();
+  if(d.trip){ view = {page:'trip', tripId:d.trip, tab:'overview'}; render(); scrollTo(0,0); return; }
+  if(d.tab){ view.tab = d.tab; render(); return; }
+  if(d.exp){ expForm(t.expenses.find(x=>x.id===d.exp)); return; }
+  if(d.emoji){ syncMembers(); window._tf.emoji = d.emoji; window._tf.draw(); return; }
+  if(d.cur){ $('#tCur').value = d.cur; return; }
+  if(d.delmem){ syncMembers(); window._tf.members.splice(+d.delmem,1); window._tf.draw(); return; }
+  if(d.cat){ window._ef.cat = d.cat; drawExp(); return; }
+  if(d.payer){ window._ef.payer = d.payer; drawExp(); return; }
+  if(d.mode){
+    const f = window._ef;
+    if(d.mode === 'custom' && f.mode !== 'custom' && !Object.values(f.custom).some(v=>v)){
+      // 從平分切換時，預先帶入平分金額方便修改
+      const a = calc($('#eAmt').value);
+      if(a && !isNaN(a)){ const sh = sharesOf({amount:toCents(a), participants:f.participants}); t.members.forEach(p=>f.custom[p.id] = sh[p.id]!=null ? String(sh[p.id]/100) : ''); }
+    }
+    f.mode = d.mode; drawExp(); return;
+  }
+  if(d.part){ const ps = window._ef.participants, i = ps.indexOf(d.part); i>=0 ? ps.splice(i,1) : ps.push(d.part); drawExp(); return; }
+  if(d.pay != null){
+    const s = settlements(t)[+d.pay]; if(!s) return;
+    if(!confirm(`確認 ${nameOf(t,s.from)} 已付給 ${nameOf(t,s.to)} ${fmt(s.v,t)}？`)) return;
+    const x = {id:uid(), created:Date.now(), type:'transfer', payer:s.from, to:s.to, amount:s.v, date:today()};
+    t.expenses.push(x); cloudExp(t, x);
+    save(); render(); toast('已記錄還款'); return;
+  }
+  switch(d.act){
+    case 'close': closeSheet(); break;
+    case 'addMem': syncMembers(); window._tf.members.push({id:uid(), name:''}); window._tf.draw(); break;
+    case 'saveTrip': saveTrip(); break;
+    case 'editTrip': tripForm(t); break;
+    case 'delTrip':
+      if(confirm(t.cloud ? `從這台裝置移除「${t.name}」？\n（雲端資料不會刪除，旅伴仍可繼續使用；之後用分享連結可再加回來）` : `刪除「${t.name}」和裡面所有紀錄？無法復原。`)){
+        if(subs[t.id]){ subs[t.id](); delete subs[t.id]; }
+        S.trips = S.trips.filter(x=>x.id!==t.id); save(); closeSheet(); view={page:'home'}; render(); }
+      break;
+    case 'saveExp': saveExp(); break;
+    case 'delExp':
+      if(confirm('刪除這筆紀錄？' + (t.cloud ? '（旅伴那邊也會一起刪除）' : ''))){ t.expenses = t.expenses.filter(x=>x.id!==window._ef.id); cloudDelExp(t, window._ef.id); save(); closeSheet(); render(); }
+      break;
+    case 'saveXfer': {
+      const v = calc($('#xAmt').value); if(!v || isNaN(v) || v<=0) return toast('金額不正確');
+      const x = t.expenses.find(x=>x.id===window._xf.id); if(!x){ closeSheet(); render(); return toast('這筆已被旅伴刪除'); }
+      Object.assign(x, {amount:toCents(v), date:$('#xDate').value}); cloudExp(t, x);
+      save(); closeSheet(); render(); break;
+    }
+    case 'share': t.cloud ? shareSheet(t) : enableShare(t); break;
+    case 'copyLink': copyText(shareUrl(t), '連結已複製'); break;
+    case 'nativeShare': navigator.share({title:`一起記帳：${t.name}`, url:shareUrl(t)}).catch(()=>{}); break;
+    case 'fillRest': {
+      const f = window._ef, a = calc($('#eAmt').value);
+      if(!a || isNaN(a)) return toast('先填總額');
+      const {out, sum} = readCustom(), rest = toCents(a) - sum;
+      if(rest <= 0) return toast('沒有剩下的金額');
+      const sh = sharesOf({amount:rest, participants:t.members.map(p=>p.id)});
+      t.members.forEach(p => f.custom[p.id] = String(((out[p.id]||0) + sh[p.id])/100));
+      drawExp(); break;
+    }
+    case 'sumToTotal': { const {sum} = readCustom(); $('#eAmt').value = sum/100; updateHint(); break; }
+    case 'copySettle': {
+      const st = settlements(t), {total} = summary(t);
+      const txt = `【${t.name}】總花費 ${fmt(total,t)}\n` + (st.length ? st.map(s=>`${nameOf(t,s.from)} → ${nameOf(t,s.to)}：${fmt(s.v,t)}`).join('\n') : '已結清 🎉');
+      navigator.clipboard?.writeText(txt).then(()=>toast('已複製'), ()=>prompt('複製以下文字', txt));
+      break;
+    }
+  }
+});
+document.addEventListener('input', e => {
+  if(e.target.dataset.cust){ window._ef.custom[e.target.dataset.cust] = e.target.value; updateHint(); }
+  if(e.target.id === 'eAmt') updateHint();
+});
+$('#mask').addEventListener('click', e => { if(e.target.id === 'mask') closeSheet(); });
+$('#backBtn').onclick = () => { view = {page:'home'}; render(); };
+$('#fab').onclick = () => view.page === 'home' ? tripForm(null) : expForm(null);
+$('#menuBtn').onclick = () => {
+  openSheet(`<h3>備份 / 還原<button data-act="close">×</button></h3>
+    <p class="muted">資料只存在這台裝置的瀏覽器裡。換手機或清除瀏覽資料前，記得先備份。</p>
+    <div class="actions" style="flex-direction:column"><button class="btn" id="bkOut">⬇️ 下載備份檔 (JSON)</button><button class="btn ghost" id="bkIn">⬆️ 從備份檔還原</button></div>`);
+  $('#bkOut').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,2)], {type:'application/json'}));
+    a.download = `trip-split-${today()}.json`; a.click();
+  };
+  $('#bkIn').onclick = () => $('#fileIn').click();
+};
+$('#fileIn').onchange = async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{ const d = JSON.parse(await file.text()); if(!Array.isArray(d.trips)) throw 0;
+    if(!confirm(`還原會覆蓋目前資料（備份內有 ${d.trips.length} 個旅程），確定？`)) return;
+    S = d; save(); closeSheet(); view={page:'home'}; render(); toast('已還原');
+  }catch(err){ toast('檔案格式不正確'); }
+  e.target.value = '';
+};
+
+/* ========= 雲端同步 (Firebase Firestore) =========
+   結構：trips/{tripId} 存旅程名稱/成員；trips/{tripId}/expenses/{id} 每筆一個文件，
+   所以兩個人同時新增不會互相覆蓋。tripId 是 24 碼亂數，等於這個旅程的「鑰匙」。 */
+let syncState = '';
+const subs = {};
+const cloudOn = () => !!window.cloud;
+function longId(){ return [...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+function shareUrl(t){ return location.origin + location.pathname + '#join=' + t.id; }
+function setSync(s){ syncState = s; if(view.page==='trip' && trip()?.cloud) render(); }
+function cloudErr(e){ console.error(e); setSync('error'); toast('同步失敗：' + (e.code || e.message || e)); }
+let rr = 0; function rerender(){ cancelAnimationFrame(rr); rr = requestAnimationFrame(render); }
+function metaOf(t){ return {name:t.name, currency:t.currency, emoji:t.emoji||'✈️', members:t.members, created:t.created||Date.now(), updated:Date.now()}; }
+function stripExp(x){ const {id, ...d} = x; return JSON.parse(JSON.stringify(d)); }
+function cloudMeta(t){ if(!t.cloud || !cloudOn()) return; const {fs, db} = window.cloud;
+  fs.setDoc(fs.doc(db,'trips',t.id), metaOf(t)).catch(cloudErr); }
+function cloudExp(t, x){ if(!t.cloud || !cloudOn()) return; const {fs, db} = window.cloud;
+  fs.setDoc(fs.doc(db,'trips',t.id,'expenses',x.id), stripExp(x)).catch(cloudErr); }
+function cloudDelExp(t, id){ if(!t.cloud || !cloudOn()) return; const {fs, db} = window.cloud;
+  fs.deleteDoc(fs.doc(db,'trips',t.id,'expenses',id)).catch(cloudErr); }
+
+function subscribe(t){
+  if(subs[t.id] || !cloudOn()) return;
+  const {fs, db} = window.cloud, id = t.id;
+  const find = () => S.trips.find(x=>x.id===id);
+  const u1 = fs.onSnapshot(fs.doc(db,'trips',id), {includeMetadataChanges:true}, snap => {
+    const tt = find(); if(!tt) return;
+    if(!snap.exists()){ if(!snap.metadata.fromCache){ tt.missing = true; save(); rerender(); } return; }
+    const d = snap.data(); Object.assign(tt, {name:d.name, currency:d.currency, emoji:d.emoji, members:d.members, missing:false});
+    save(); rerender();
+  }, cloudErr);
+  const u2 = fs.onSnapshot(fs.collection(db,'trips',id,'expenses'), {includeMetadataChanges:true}, snap => {
+    const tt = find(); if(!tt) return;
+    tt.expenses = snap.docs.map(d=>({...d.data(), id:d.id}));
+    syncState = snap.metadata.hasPendingWrites ? 'pending' : snap.metadata.fromCache ? 'offline' : 'ok';
+    save(); rerender();
+  }, cloudErr);
+  subs[id] = () => { u1(); u2(); };
+}
+async function enableShare(t){
+  if(!cloudOn()) return toast('同步功能尚未設定（需要 Firebase 設定）');
+  if(!confirm(`把「${t.name}」上傳到雲端並產生分享連結？\n拿到連結的人都可以查看和記帳。`)) return;
+  const {fs, db} = window.cloud, newId = longId();
+  toast('上傳中…');
+  try{
+    const b = fs.writeBatch(db);
+    const nt = {...t, id:newId, cloud:true, created:t.created||Date.now()};
+    b.set(fs.doc(db,'trips',newId), metaOf(nt));
+    t.expenses.forEach(x => b.set(fs.doc(db,'trips',newId,'expenses',x.id), stripExp(x)));
+    await b.commit();
+    Object.assign(t, {id:newId, cloud:true}); view.tripId = newId; save();
+    subscribe(t); render(); shareSheet(t);
+  }catch(e){ cloudErr(e); }
+}
+function shareSheet(t){
+  openSheet(`<h3>分享給旅伴<button data-act="close">×</button></h3>
+    <p class="muted">把這個連結傳給旅伴，打開後就能一起看、一起記帳，雙方畫面會即時同步。<br>⚠️ 拿到連結的人都能編輯，只傳給一起旅行的人。</p>
+    <input readonly value="${esc(shareUrl(t))}" onclick="this.select()">
+    <div class="actions">${navigator.share?'<button class="btn ghost" data-act="nativeShare">📤 傳送</button>':''}<button class="btn" data-act="copyLink">📋 複製連結</button></div>`);
+}
+function copyText(txt, msg){ navigator.clipboard?.writeText(txt).then(()=>toast(msg), ()=>prompt('複製以下文字', txt)) ?? prompt('複製以下文字', txt); }
+async function handleJoin(){
+  const m = location.hash.match(/^#join=([0-9a-f]{20,})$/i); if(!m) return;
+  history.replaceState(null, '', location.pathname);
+  const id = m[1];
+  if(!cloudOn()) return toast('同步功能尚未設定，無法加入');
+  let t = S.trips.find(x=>x.id===id);
+  if(!t){
+    toast('載入共享旅程…');
+    try{
+      const {fs, db} = window.cloud, snap = await fs.getDoc(fs.doc(db,'trips',id));
+      if(!snap.exists()) return toast('找不到這個旅程，連結可能有誤');
+      t = {...snap.data(), id, cloud:true, expenses:[]}; S.trips.push(t); save();
+    }catch(e){ return cloudErr(e); }
+  }
+  subscribe(t); view = {page:'trip', tripId:id, tab:'overview'}; render(); toast(`已加入「${t.name}」`);
+}
+function cloudReady(){ S.trips.filter(t=>t.cloud).forEach(subscribe); handleJoin(); }
+window.addEventListener('hashchange', () => cloudOn() ? handleJoin() : null);
+
+render();
+if(location.hash.startsWith('#join=') && !window.FIREBASE_CONFIG) toast('同步功能尚未設定，無法加入');
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script type="module">
+// 載入 Firebase（只有在 firebase-config.js 填了設定才會啟用同步）
+const cfg = window.FIREBASE_CONFIG;
+if(cfg){
+  try{
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const {initializeApp} = await import(V + 'firebase-app.js');
+    const fs = await import(V + 'firebase-firestore.js');
+    const app = initializeApp(cfg);
+    let db;
+    try{ db = fs.initializeFirestore(app, {ignoreUndefinedProperties:true, localCache: fs.persistentLocalCache({tabManager: fs.persistentMultipleTabManager()})}); }
+    catch(e){ db = fs.getFirestore(app); }
+    window.cloud = {fs, db};
+    cloudReady();
+  }catch(e){ console.error(e); setSync('error'); }
+}
+</script>
+</body>
+</html>
