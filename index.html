@@ -235,7 +235,8 @@ function render(){
   $('#fab').style.display = '';
 }
 function renderHome(){
-  if(!S.trips.length) return `<div class="card empty"><div style="font-size:42px">🧳</div><p>還沒有旅程<br>按右下角「新旅程」開始記帳吧！</p></div>`;
+  if(!S.trips.length) return `<div class="card empty"><div style="font-size:42px">🧳</div><p>還沒有旅程<br>按右下角「新旅程」開始記帳吧！</p>
+    <button class="btn ghost" data-act="joinSheet" style="margin-top:10px">🔗 有旅伴的分享連結？點這裡加入</button></div>`;
   return S.trips.slice().sort((a,b)=>b.created-a.created).map(t => {
     const {total} = summary(t);
     return `<div class="card trip-item" data-trip="${t.id}">
@@ -514,6 +515,8 @@ document.addEventListener('click', e => {
     }
     case 'share': t.cloud ? shareSheet(t) : enableShare(t); break;
     case 'copyLink': copyText(shareUrl(t), '連結已複製'); break;
+    case 'joinSheet': joinSheet(); break;
+    case 'doJoin': doJoin(); break;
     case 'nativeShare': navigator.share({title:`一起記帳：${t.name}`, url:shareUrl(t)}).catch(()=>{}); break;
     case 'fillRest': {
       const f = window._ef, a = calc($('#eAmt').value);
@@ -541,9 +544,11 @@ $('#mask').addEventListener('click', e => { if(e.target.id === 'mask') closeShee
 $('#backBtn').onclick = () => { view = {page:'home'}; render(); };
 $('#fab').onclick = () => view.page === 'home' ? tripForm(null) : expForm(null);
 $('#menuBtn').onclick = () => {
-  openSheet(`<h3>備份 / 還原<button data-act="close">×</button></h3>
-    <p class="muted">資料只存在這台裝置的瀏覽器裡。換手機或清除瀏覽資料前，記得先備份。</p>
-    <div class="actions" style="flex-direction:column"><button class="btn" id="bkOut">⬇️ 下載備份檔 (JSON)</button><button class="btn ghost" id="bkIn">⬆️ 從備份檔還原</button></div>`);
+  openSheet(`<h3>選單<button data-act="close">×</button></h3>
+    <div class="actions" style="flex-direction:column"><button class="btn" data-act="joinSheet">🔗 用分享連結加入旅程</button></div>
+    <h3 style="margin-top:18px">備份 / 還原</h3>
+    <p class="muted">「☁️ 共享」的旅程存在雲端，用分享連結就能在任何地方打開。其他旅程只存在這台裝置的瀏覽器裡，換手機或清除瀏覽資料前記得先備份。</p>
+    <div class="actions" style="flex-direction:column"><button class="btn ghost" id="bkOut">⬇️ 下載備份檔 (JSON)</button><button class="btn ghost" id="bkIn">⬆️ 從備份檔還原</button></div>`);
   $('#bkOut').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S,null,2)], {type:'application/json'}));
@@ -623,7 +628,24 @@ function copyText(txt, msg){ navigator.clipboard?.writeText(txt).then(()=>toast(
 async function handleJoin(){
   const m = location.hash.match(/^#join=([0-9a-f]{20,})$/i); if(!m) return;
   history.replaceState(null, '', location.pathname);
-  const id = m[1];
+  joinTrip(m[1]);
+}
+/* 主畫面 app 沒有網址列，所以也提供「貼上分享連結」來加入 */
+function joinSheet(){
+  openSheet(`<h3>加入共享旅程<button data-act="close">×</button></h3>
+    <p class="muted">貼上旅伴傳給你的分享連結（或在已加入的地方按「🔗 分享連結 → 📋 複製連結」）。</p>
+    <input id="joinIn" placeholder="https://…#join=…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="actions"><button class="btn" data-act="doJoin">加入</button></div>`);
+  setTimeout(() => $('#joinIn')?.focus(), 100);
+}
+async function doJoin(){
+  const m = ($('#joinIn')?.value || '').match(/(?:#join=)?([0-9a-f]{20,})/i);
+  if(!m) return toast('看不懂這個連結，請貼上完整的分享連結');
+  if(!cloudOn()) return toast('雲端還在連線中，請稍候再試');
+  closeSheet();
+  joinTrip(m[1]);
+}
+async function joinTrip(id){
   if(!cloudOn()) return toast('同步功能尚未設定，無法加入');
   let t = S.trips.find(x=>x.id===id);
   if(!t){
