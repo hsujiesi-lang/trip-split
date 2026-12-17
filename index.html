@@ -4,26 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅行分帳</title>
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#165b33">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="旅行分帳">
 <style>
 :root{
-  --bg:#f4f6f5; --card:#fff; --ink:#1c2422; --sub:#66736f; --line:#e3e8e6;
-  --brand:#0f766e; --brand-soft:#d9f0ec; --pos:#0f8a4f; --neg:#c2410c; --accent:#b45309;
+  --bg:#f7f2e8; --card:#fff; --ink:#1f2a22; --sub:#6b6f66; --line:#e8dfd0;
+  --brand:#165b33; --brand-soft:#dcecdf; --pos:#1a7a43; --neg:#b3202a; --accent:#b3202a;
+  --red:#c0262d; --red-soft:#fbe3e3;
   --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#111716; --card:#1a2220; --ink:#e7eeec; --sub:#93a29e; --line:#2a3532;
-  --brand:#2dd4bf; --brand-soft:#123a35; --pos:#4ade80; --neg:#fb923c; --accent:#fbbf24;
+  :root{--bg:#0f1712; --card:#18241c; --ink:#eef0e8; --sub:#a0a898; --line:#2b3a2f;
+  --brand:#4cc47f; --brand-soft:#173b25; --pos:#5fd68f; --neg:#f26b70; --accent:#f26b70;
+  --red:#e0464e; --red-soft:#3d1a1c;
   --shadow:none}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
-@media (prefers-color-scheme: dark){header{background:#0d2b28;color:var(--ink)}}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;border-bottom:4px solid var(--red);padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+@media (prefers-color-scheme: dark){header{background:#0f3d24;color:var(--ink)}}
 header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header button{background:rgba(255,255,255,.18);color:inherit;border:0;border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer}
 main{max-width:640px;margin:0 auto;padding:16px}
@@ -52,7 +54,7 @@ td{padding:8px 0;border-top:1px solid var(--line);text-align:right;font-variant-
 .tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-size:14px;color:var(--sub);cursor:pointer}
 .tabs button.on{background:var(--brand);color:#fff;font-weight:600}
-@media (prefers-color-scheme: dark){.tabs button.on{color:#06201d}}
+@media (prefers-color-scheme: dark){.tabs button.on{color:#06200f}}
 .exp{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .exp:first-of-type{border-top:0}
 .exp .ic{font-size:22px;width:38px;height:38px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none}
@@ -61,18 +63,17 @@ td{padding:8px 0;border-top:1px solid var(--line);text-align:right;font-variant-
 .exp .mid .s{font-size:12px;color:var(--sub)}
 .exp .r{text-align:right;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--brand-soft);color:var(--brand);margin-left:4px;vertical-align:1px}
-.tag.c{background:#fdecd2;color:var(--accent)}
-@media (prefers-color-scheme: dark){.tag.c{background:#3a2a10}}
+.tag.c{background:var(--red-soft);color:var(--accent)}
 .date-h{font-size:12px;color:var(--sub);margin:14px 0 4px;font-weight:600}
 .settle{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .settle:first-of-type{border-top:0}
 .settle .who{flex:1}
 .settle .arrow{color:var(--sub);margin:0 4px}
 .settle .m{font-weight:700;font-size:17px}
-.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--brand);color:#fff;border:0;border-radius:28px;padding:14px 22px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(15,118,110,.35);cursor:pointer;z-index:4}
-@media (prefers-color-scheme: dark){.fab{color:#06201d}}
+.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--red);color:#fff;border:0;border-radius:28px;padding:14px 22px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(192,38,45,.35);cursor:pointer;z-index:4}
+@media (prefers-color-scheme: dark){.fab{color:#fff}}
 .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
-@media (prefers-color-scheme: dark){.btn{color:#06201d}}
+@media (prefers-color-scheme: dark){.btn{color:#06200f}}
 .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:none;color:var(--neg);border:1px solid var(--neg)}
 .btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
@@ -90,7 +91,7 @@ input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
-@media (prefers-color-scheme: dark){.chip.on{color:#06201d}}
+@media (prefers-color-scheme: dark){.chip.on{color:#06200f}}
 .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;border:1px solid var(--line)}
 .seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;color:var(--sub);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -295,9 +296,10 @@ function renderList(t){
       const c = catOf(x.cat), sh = sharesOf(x);
       const detail = x.mode==='custom'
         ? Object.keys(sh).filter(id=>sh[id]).map(id=>`${esc(nameOf(t,id))} ${fmt(sh[id],t)}`).join('・')
+        : x.mode==='for' ? `幫 ${esc(nameOf(t,x.participants[0]))} 付全額`
         : (x.participants.length === t.members.length ? '全員平分' : x.participants.map(id=>esc(nameOf(t,id))).join('、')+' 平分');
       buf += `<div class="exp" data-exp="${x.id}"><div class="ic">${c.e}</div><div class="mid">
-        <div class="t">${esc(x.title||c.n)}${x.mode==='custom'?'<span class="tag c">各付各的</span>':''}</div>
+        <div class="t">${esc(x.title||c.n)}${x.mode==='custom'?'<span class="tag c">各付各的</span>':x.mode==='for'?'<span class="tag c">代付</span>':''}</div>
         <div class="s">${esc(nameOf(t,x.payer))} 先付・${detail}</div></div>
         <div class="r"><b>${fmt(x.amount,t)}</b></div></div>`;
     }
@@ -374,7 +376,10 @@ function expForm(x){
   const t = trip(); const isNew = !x;
   if(x && x.type === 'transfer') return transferForm(x);
   x = x || {title:'', amount:0, cat:'food', date: lastDate(t), payer: t.members[0].id, mode:'equal', participants: t.members.map(p=>p.id), custom:{}};
-  window._ef = {isNew, id:x.id, cat:x.cat, payer:x.payer, mode:x.mode, participants:[...(x.participants||t.members.map(p=>p.id))],
+  const other = id => (t.members.find(p=>p.id!==id)||t.members[0]).id;
+  window._ef = {isNew, id:x.id, cat:x.cat, payer:x.payer, mode:x.mode,
+    forWho: x.mode==='for' ? x.participants[0] : other(x.payer),
+    participants: x.mode==='for' ? t.members.map(p=>p.id) : [...(x.participants||t.members.map(p=>p.id))],
     custom: Object.fromEntries(t.members.map(p=>[p.id, x.custom && x.custom[p.id] != null ? String(x.custom[p.id]/100) : '']))};
   openSheet(`<h3>${isNew?'記一筆':'編輯紀錄'}<button data-act="close">×</button></h3>
     <label class="f">金額（可輸入算式，例如 300+400）</label><input id="eAmt" inputmode="decimal" placeholder="0" value="${x.amount? x.amount/100 : ''}">
@@ -383,7 +388,7 @@ function expForm(x){
     <label class="f">日期</label><input id="eDate" type="date" value="${x.date||today()}">
     <label class="f">誰先付的</label><div class="chips" id="payChips"></div>
     <label class="f">怎麼分</label>
-    <div class="seg" id="modeSeg"><button data-mode="equal">平分</button><button data-mode="custom">各付各的（自訂金額）</button></div>
+    <div class="seg" id="modeSeg"><button data-mode="equal">平分</button><button data-mode="for">幫對方付全額</button><button data-mode="custom">各付各的</button></div>
     <div id="splitBox" style="margin-top:10px"></div>
     <div class="actions">${isNew?'':`<button class="btn danger" data-act="delExp">刪除</button>`}<button class="btn" data-act="saveExp">儲存</button></div>`);
   drawExp();
@@ -395,7 +400,9 @@ function drawExp(){
   $('#payChips').innerHTML = t.members.map(p=>`<button class="chip ${f.payer===p.id?'on':''}" data-payer="${p.id}">${esc(p.name)}</button>`).join('');
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.mode===f.mode));
   const box = $('#splitBox');
-  if(f.mode === 'equal'){
+  if(f.mode === 'for'){
+    box.innerHTML = `<div class="muted" style="margin-bottom:6px">幫誰付的（這筆全部算他的）</div><div class="chips">${t.members.filter(p=>p.id!==f.payer).map(p=>`<button class="chip ${f.forWho===p.id?'on':''}" data-for="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="hint" id="splitHint"></div>`;
+  }else if(f.mode === 'equal'){
     box.innerHTML = `<div class="muted" style="margin-bottom:6px">誰要分攤（點選切換）</div><div class="chips">${t.members.map(p=>`<button class="chip ${f.participants.includes(p.id)?'on':''}" data-part="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="hint" id="splitHint"></div>`;
   }else{
     box.innerHTML = `<div class="muted" style="margin-bottom:8px">填每個人實際吃/用了多少（沒吃填 0 或留空）</div>
@@ -412,7 +419,10 @@ function readCustom(){ const f = window._ef, out = {}; let sum = 0, bad = false;
 function updateHint(){
   const t = trip(), f = window._ef, el = $('#splitHint'); if(!el) return;
   const a = calc($('#eAmt').value), amt = a && !isNaN(a) ? toCents(a) : 0;
-  if(f.mode === 'equal'){
+  if(f.mode === 'for'){
+    el.className = 'hint';
+    el.textContent = `${nameOf(t,f.payer)} 先付，${nameOf(t,f.forWho)} 要還 ${fmt(amt,t)}`;
+  }else if(f.mode === 'equal'){
     const n = f.participants.length;
     el.className = 'hint' + (n ? '' : ' bad');
     el.textContent = n ? `每人 ${fmt(Math.round(amt/n),t)}（${n} 人）` : '至少選一個人';
@@ -429,7 +439,11 @@ function saveExp(){
   const a = calc($('#eAmt').value);
   let amount = a && !isNaN(a) ? toCents(a) : 0;
   const rec = {title: $('#eTitle').value.trim(), cat:f.cat, date: $('#eDate').value, payer:f.payer, mode:f.mode};
-  if(f.mode === 'equal'){
+  if(f.mode === 'for'){
+    if(!amount || amount < 0) return toast('請輸入金額');
+    if(!f.forWho || f.forWho === f.payer) return toast('請選幫誰付的');
+    rec.participants = [f.forWho];
+  }else if(f.mode === 'equal'){
     if(!amount || amount < 0) return toast('請輸入金額');
     if(!f.participants.length) return toast('至少選一個人分攤');
     rec.participants = t.members.map(p=>p.id).filter(id=>f.participants.includes(id));
@@ -447,7 +461,7 @@ function saveExp(){
   else{
     x = t.expenses.find(y=>y.id===f.id);
     if(!x){ closeSheet(); render(); return toast('這筆已被旅伴刪除'); }
-    Object.assign(x, rec); if(rec.mode==='equal') delete x.custom;
+    Object.assign(x, rec); if(rec.mode!=='custom') delete x.custom;
   }
   cloudExp(t, x);
   save(); closeSheet(); render(); toast('已儲存');
@@ -465,7 +479,7 @@ function transferForm(x){
 
 /* ========= 事件 ========= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-trip],[data-tab],[data-exp],[data-act],[data-emoji],[data-cur],[data-delmem],[data-cat],[data-payer],[data-mode],[data-part],[data-pay]');
+  const el = e.target.closest('[data-trip],[data-tab],[data-exp],[data-act],[data-emoji],[data-cur],[data-delmem],[data-cat],[data-payer],[data-mode],[data-part],[data-pay],[data-for]');
   if(!el) { if(e.target.id==='mask') closeSheet(); return; }
   const d = el.dataset, t = trip();
   if(d.trip){ view = {page:'trip', tripId:d.trip, tab:'overview'}; render(); scrollTo(0,0); return; }
@@ -475,7 +489,9 @@ document.addEventListener('click', e => {
   if(d.cur){ $('#tCur').value = d.cur; return; }
   if(d.delmem){ syncMembers(); window._tf.members.splice(+d.delmem,1); window._tf.draw(); return; }
   if(d.cat){ window._ef.cat = d.cat; drawExp(); return; }
-  if(d.payer){ window._ef.payer = d.payer; drawExp(); return; }
+  if(d.payer){ const f = window._ef; f.payer = d.payer;
+    if(f.forWho === d.payer) f.forWho = (t.members.find(p=>p.id!==d.payer)||{}).id; drawExp(); return; }
+  if(d.for){ window._ef.forWho = d.for; drawExp(); return; }
   if(d.mode){
     const f = window._ef;
     if(d.mode === 'custom' && f.mode !== 'custom' && !Object.values(f.custom).some(v=>v)){
