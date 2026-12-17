@@ -633,7 +633,9 @@ let syncState = '';
 const subs = {};
 const cloudOn = () => !!window.cloud;
 function longId(){ return [...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
-function shareUrl(t){ return location.origin + location.pathname + '#join=' + t.id; }
+// 分享/邀請連結一律用正式網址（就算是在本機測試版建立的，傳出去的連結也能用）
+const APP_URL = 'https://hsujiesi-lang.github.io/trip-split/';
+function shareUrl(t){ return APP_URL + '#join=' + t.id; }
 function setSync(s){ syncState = s; if(view.page==='trip' && trip()?.cloud) render(); }
 function cloudErr(e){ console.error(e); setSync('error'); toast('同步失敗：' + (e.code || e.message || e)); }
 let rr = 0; function rerender(){ cancelAnimationFrame(rr); rr = requestAnimationFrame(render); }
@@ -729,7 +731,7 @@ function cloudReady(){ S.trips.filter(t=>t.cloud).forEach(subscribe); S.groups.f
 const groupUnsubs = {};
 function gRef(gid, tid){ const {fs, db} = window.cloud;
   return tid ? fs.doc(db,'trips',gid,'expenses',tid) : fs.collection(db,'trips',gid,'expenses'); }
-function groupUrl(g){ return location.origin + location.pathname + '#group=' + g.id; }
+function groupUrl(g){ return APP_URL + '#group=' + g.id; }
 function groupMeta(g){ if(!cloudOn()) return; const {fs, db} = window.cloud;
   fs.setDoc(fs.doc(db,'trips',g.id), {kind:'group', name:g.name, updated:Date.now()}).catch(cloudErr); }
 function groupAdd(t){ if(!t.groupId || !cloudOn() || !t.cloud || t.missing) return;
