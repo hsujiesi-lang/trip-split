@@ -511,7 +511,7 @@ function transferForm(x){
 
 /* ========= 事件 ========= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-trip],[data-tab],[data-exp],[data-act],[data-emoji],[data-cur],[data-delmem],[data-cat],[data-payer],[data-mode],[data-part],[data-pay],[data-for],[data-tgrp],[data-ginv]');
+  const el = e.target.closest('[data-trip],[data-tab],[data-exp],[data-act],[data-emoji],[data-cur],[data-delmem],[data-cat],[data-payer],[data-mode],[data-part],[data-pay],[data-for],[data-tgrp],[data-ginv],[data-gpick]');
   if(!el) { if(e.target.id==='mask') closeSheet(); return; }
   const d = el.dataset, t = trip();
   if(d.trip){ view = {page:'trip', tripId:d.trip, tab:'overview'}; render(); scrollTo(0,0); return; }
@@ -525,6 +525,7 @@ document.addEventListener('click', e => {
     if(f.forWho === d.payer) f.forWho = (t.members.find(p=>p.id!==d.payer)||{}).id; drawExp(); return; }
   if(d.for){ window._ef.forWho = d.for; drawExp(); return; }
   if(d.tgrp != null){ syncMembers(); window._tf.groupId = d.tgrp; window._tf.draw(); return; }
+  if(d.gpick){ el.classList.toggle('on'); return; }
   if(d.ginv){ const g = S.groups.find(x=>x.id===d.ginv); if(g) inviteSheet(g); return; }
   if(d.mode){
     const f = window._ef;
@@ -769,9 +770,12 @@ function watchGroup(g){
   groupUnsubs[gid] = () => { u1(); u2(); };
 }
 function newGroupSheet(){
+  const loose = S.trips.filter(t => !t.missing && !(t.groupId && S.groups.some(g=>g.id===t.groupId)));
   openSheet(`<h3>建立共享群組<button data-act="close">×</button></h3>
     <p class="muted">每一群一起記帳的人建一個群組，例如「我和男友」、「我和媽媽」。建好後把邀請連結傳給對方，對方打開一次就加入了，之後這個群組裡的旅程大家都會自動看到。</p>
     <label class="f">群組名稱</label><input id="gName" placeholder="例如：我和媽媽" autocomplete="off">
+    ${loose.length ? `<label class="f">要放進這個群組的舊旅程（點選切換）</label>
+      <div class="chips">${loose.map(t=>`<button class="chip on" data-gpick="${t.id}">${t.emoji||'✈️'} ${esc(t.name)}</button>`).join('')}</div>` : ''}
     <div class="actions"><button class="btn" data-act="doNewGroup">建立</button></div>`);
   setTimeout(() => $('#gName')?.focus(), 100);
 }
@@ -779,8 +783,11 @@ function doNewGroup(){
   const name = ($('#gName')?.value || '').trim();
   if(!name) return toast('請輸入群組名稱');
   if(!cloudOn()) return toast('雲端還在連線中，請稍候再試');
+  const picked = [...document.querySelectorAll('[data-gpick].on')].map(b=>S.trips.find(t=>t.id===b.dataset.gpick)).filter(Boolean);
   const g = {id:longId(), name}; S.groups.push(g); S.lastGroup = g.id;
-  groupMeta(g); watchGroup(g); save(); render(); inviteSheet(g, true);
+  groupMeta(g);
+  picked.forEach(t => { t.groupId = g.id; if(!t.cloud) uploadTrip(t); groupAdd(t); });
+  watchGroup(g); save(); render(); inviteSheet(g, true);
 }
 function inviteSheet(g, fresh){
   window._g = g;
