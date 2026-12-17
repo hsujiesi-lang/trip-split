@@ -237,8 +237,10 @@ function render(){
 }
 function renderHome(){
   if(!S.trips.length) return `<div class="card empty"><div style="font-size:42px">🧳</div><p>還沒有旅程<br>按右下角「新旅程」開始記帳吧！</p>
+    ${S.group?'':`<button class="btn block" data-act="groupSheet" style="margin-top:10px">🔑 輸入群組代碼（和旅伴同步所有旅程）</button>`}
     <button class="btn ghost" data-act="joinSheet" style="margin-top:10px">🔗 有旅伴的分享連結？點這裡加入</button></div>`;
-  return S.trips.slice().sort((a,b)=>b.created-a.created).map(t => {
+  const nudge = S.group ? '' : `<div class="card row" style="gap:12px"><div style="font-size:26px">🔑</div><div style="flex:1"><b>和旅伴同步所有旅程</b><div class="muted">每台裝置輸入同一組群組代碼一次，之後誰新增旅程大家都看得到。</div></div><button class="btn sm" data-act="groupSheet">設定</button></div>`;
+  return nudge + S.trips.slice().sort((a,b)=>b.created-a.created).map(t => {
     const {total} = summary(t);
     return `<div class="card trip-item" data-trip="${t.id}">
       <div class="emoji">${t.emoji||'✈️'}</div>
@@ -363,8 +365,10 @@ function saveTrip(){
   const lostLocked = f.members.some(p=>p.locked && !p.name.trim());
   if(lostLocked) return toast('有紀錄的成員名字不能清空');
   if(f.isNew){
-    const t = {id:uid(), name, currency:cur, emoji:f.emoji, members, expenses:[], created:Date.now()};
+    const shared = !!(S.group && cloudOn());
+    const t = {id: shared ? longId() : uid(), name, currency:cur, emoji:f.emoji, members, expenses:[], created:Date.now(), cloud:shared};
     S.trips.push(t); view = {page:'trip', tripId:t.id, tab:'overview'};
+    if(shared){ cloudMeta(t); subscribe(t); groupAdd(t); }
   }else{
     const t = S.trips.find(x=>x.id===f.id); Object.assign(t, {name, currency:cur, emoji:f.emoji, members});
     cloudMeta(t);
@@ -514,11 +518,13 @@ document.addEventListener('click', e => {
     case 'addMem': syncMembers(); window._tf.members.push({id:uid(), name:''}); window._tf.draw(); break;
     case 'saveTrip': saveTrip(); break;
     case 'editTrip': tripForm(t); break;
-    case 'delTrip':
-      if(confirm(t.cloud ? `從這台裝置移除「${t.name}」？\n（雲端資料不會刪除，旅伴仍可繼續使用；之後用分享連結可再加回來）` : `刪除「${t.name}」和裡面所有紀錄？無法復原。`)){
-        if(subs[t.id]){ subs[t.id](); delete subs[t.id]; }
-        S.trips = S.trips.filter(x=>x.id!==t.id); save(); closeSheet(); view={page:'home'}; render(); }
+    case 'delTrip': {
+      const inGroup = t.cloud && S.group;
+      const msg = inGroup ? `刪除「${t.name}」？\n群組裡所有裝置（包括旅伴的）都會移除這個旅程。`
+        : t.cloud ? `從這台裝置移除「${t.name}」？\n（雲端資料不會刪除，旅伴仍可繼續使用；之後用分享連結可再加回來）` : `刪除「${t.name}」和裡面所有紀錄？無法復原。`;
+      if(confirm(msg)){ if(inGroup) groupRemove(t.id); dropTrip(t.id); save(); closeSheet(); view={page:'home'}; render(); }
       break;
+    }
     case 'saveExp': saveExp(); break;
     case 'delExp':
       if(confirm('刪除這筆紀錄？' + (t.cloud ? '（旅伴那邊也會一起刪除）' : ''))){ t.expenses = t.expenses.filter(x=>x.id!==window._ef.id); cloudDelExp(t, window._ef.id); save(); closeSheet(); render(); }
@@ -532,6 +538,11 @@ document.addEventListener('click', e => {
     case 'share': t.cloud ? shareSheet(t) : enableShare(t); break;
     case 'copyLink': copyText(shareUrl(t), '連結已複製'); break;
     case 'joinSheet': joinSheet(); break;
+    case 'groupSheet': groupSheet(); break;
+    case 'grpRandom': $('#grpIn').value = randomCode(); break;
+    case 'grpJoin': joinGroup($('#grpIn').value); break;
+    case 'grpCopy': copyText(S.group.code, '代碼已複製'); break;
+    case 'grpLeave': leaveGroup(); break;
     case 'doJoin': doJoin(); break;
     case 'nativeShare': navigator.share({title:`一起記帳：${t.name}`, url:shareUrl(t)}).catch(()=>{}); break;
     case 'fillRest': {
@@ -558,10 +569,13 @@ document.addEventListener('input', e => {
 });
 $('#mask').addEventListener('click', e => { if(e.target.id === 'mask') closeSheet(); });
 $('#backBtn').onclick = () => { view = {page:'home'}; render(); };
-$('#fab').onclick = () => view.page === 'home' ? tripForm(null) : expForm(null);
+$('#fab').onclick = () => view.page === 'home' ? tripForm(null) : trip()?.members.length ? expForm(null) : toast('旅程還在載入，請稍候');
 $('#menuBtn').onclick = () => {
   openSheet(`<h3>選單<button data-act="close">×</button></h3>
-    <div class="actions" style="flex-direction:column"><button class="btn" data-act="joinSheet">🔗 用分享連結加入旅程</button></div>
+    ${S.group ? `<div class="hint ok">🔑 已加入群組，代碼：<b>${esc(S.group.code)}</b><br><span class="muted">旅伴的裝置輸入同一組代碼，就會看到所有旅程。</span></div>
+      <div class="actions"><button class="btn ghost" data-act="grpCopy">📋 複製代碼</button><button class="btn ghost" data-act="grpLeave">離開群組</button></div>`
+      : `<div class="actions" style="flex-direction:column"><button class="btn" data-act="groupSheet">🔑 輸入群組代碼</button></div>`}
+    <div class="actions" style="flex-direction:column"><button class="btn ghost" data-act="joinSheet">🔗 用分享連結加入單一旅程</button></div>
     <h3 style="margin-top:18px">備份 / 還原</h3>
     <p class="muted">「☁️ 共享」的旅程存在雲端，用分享連結就能在任何地方打開。其他旅程只存在這台裝置的瀏覽器裡，換手機或清除瀏覽資料前記得先備份。</p>
     <div class="actions" style="flex-direction:column"><button class="btn ghost" id="bkOut">⬇️ 下載備份檔 (JSON)</button><button class="btn ghost" id="bkIn">⬆️ 從備份檔還原</button></div>`);
@@ -576,7 +590,8 @@ $('#fileIn').onchange = async e => {
   const file = e.target.files[0]; if(!file) return;
   try{ const d = JSON.parse(await file.text()); if(!Array.isArray(d.trips)) throw 0;
     if(!confirm(`還原會覆蓋目前資料（備份內有 ${d.trips.length} 個旅程），確定？`)) return;
-    S = d; save(); closeSheet(); view={page:'home'}; render(); toast('已還原');
+    if(groupUnsub){ groupUnsub(); groupUnsub = null; }
+    S = d; save(); closeSheet(); view={page:'home'}; S.trips.filter(t=>t.cloud).forEach(subscribe); watchGroup(); render(); toast('已還原');
   }catch(err){ toast('檔案格式不正確'); }
   e.target.value = '';
 };
@@ -608,7 +623,7 @@ function subscribe(t){
   const u1 = fs.onSnapshot(fs.doc(db,'trips',id), {includeMetadataChanges:true}, snap => {
     const tt = find(); if(!tt) return;
     if(!snap.exists()){ if(!snap.metadata.fromCache){ tt.missing = true; save(); rerender(); } return; }
-    const d = snap.data(); Object.assign(tt, {name:d.name, currency:d.currency, emoji:d.emoji, members:d.members, missing:false});
+    const d = snap.data(); Object.assign(tt, {name:d.name, currency:d.currency, emoji:d.emoji, members:d.members||[], created:d.created||tt.created, missing:false});
     save(); rerender();
   }, cloudErr);
   const u2 = fs.onSnapshot(fs.collection(db,'trips',id,'expenses'), {includeMetadataChanges:true}, snap => {
@@ -631,7 +646,7 @@ async function enableShare(t){
     t.expenses.forEach(x => b.set(fs.doc(db,'trips',newId,'expenses',x.id), stripExp(x)));
     await b.commit();
     Object.assign(t, {id:newId, cloud:true}); view.tripId = newId; save();
-    subscribe(t); render(); shareSheet(t);
+    subscribe(t); groupAdd(t); render(); shareSheet(t);
   }catch(e){ cloudErr(e); }
 }
 function shareSheet(t){
@@ -672,9 +687,79 @@ async function joinTrip(id){
       t = {...snap.data(), id, cloud:true, expenses:[]}; S.trips.push(t); save();
     }catch(e){ return cloudErr(e); }
   }
-  subscribe(t); view = {page:'trip', tripId:id, tab:'overview'}; render(); toast(`已加入「${t.name}」`);
+  subscribe(t); groupAdd(t); view = {page:'trip', tripId:id, tab:'overview'}; render(); toast(`已加入「${t.name}」`);
 }
-function cloudReady(){ S.trips.filter(t=>t.cloud).forEach(subscribe); handleJoin(); }
+function cloudReady(){ S.trips.filter(t=>t.cloud).forEach(subscribe); watchGroup(); handleJoin(); render(); }
+
+/* ========= 群組 =========
+   每台裝置輸入同一組代碼後，就共用同一份「旅程清單」：誰新增旅程，其他人自動看到。
+   清單存在 trips/{群組ID}/expenses/{旅程ID}——沿用現有的 Firestore 規則，不用改 Firebase 設定。
+   群組ID = 代碼的 SHA-256 前 24 碼，代碼本身不會上傳。 */
+let groupUnsub = null;
+const normCode = s => String(s||'').trim().toLowerCase().replace(/\s+/g,'');
+async function groupIdOf(code){
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('trip-split-group:' + code));
+  return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function groupRef(tid){ const {fs, db} = window.cloud;
+  return tid ? fs.doc(db,'trips',S.group.id,'expenses',tid) : fs.collection(db,'trips',S.group.id,'expenses'); }
+function groupAdd(t){ if(!S.group || !cloudOn() || !t.cloud || t.missing) return;
+  window.cloud.fs.setDoc(groupRef(t.id), {name:t.name, added:Date.now()}).catch(cloudErr); }
+function groupRemove(id){ if(!S.group || !cloudOn()) return; window.cloud.fs.deleteDoc(groupRef(id)).catch(cloudErr); }
+// 把只存在本機的旅程搬上雲端（寫入會先排隊在本機，離線也不會遺失）
+function uploadTrip(t){
+  const oldId = t.id; Object.assign(t, {id:longId(), cloud:true, created:t.created||Date.now()});
+  if(view.tripId === oldId) view.tripId = t.id;
+  cloudMeta(t); t.expenses.forEach(x => cloudExp(t, x)); save(); subscribe(t);
+}
+function dropTrip(id){
+  if(subs[id]){ subs[id](); delete subs[id]; }
+  S.trips = S.trips.filter(x=>x.id!==id);
+  if(view.tripId === id) view = {page:'home'};
+}
+function watchGroup(){
+  if(groupUnsub || !S.group || !cloudOn()) return;
+  groupUnsub = window.cloud.fs.onSnapshot(groupRef(), snap => {
+    let changed = false;
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id, have = S.trips.find(x=>x.id===id);
+      if(ch.type === 'removed'){ if(have){ dropTrip(id); changed = true; } }
+      else if(!have){
+        const d = ch.doc.data();
+        const t = {id, cloud:true, name:d.name||'載入中…', currency:'', emoji:'✈️', members:[], expenses:[], created:d.added||Date.now()};
+        S.trips.push(t); subscribe(t); changed = true;
+      }
+    });
+    if(changed){ save(); rerender(); }
+  }, cloudErr);
+}
+function groupSheet(){
+  openSheet(`<h3>群組代碼<button data-act="close">×</button></h3>
+    <p class="muted">你和旅伴的<b>每台裝置</b>（手機、電腦）都輸入<b>同一組代碼</b>，只要輸入一次。之後任何人新增的旅程，大家都會自動看到。</p>
+    <input id="grpIn" placeholder="例如：k7m2-p9xq（至少 6 個字）" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="chips" style="margin-top:8px"><button class="chip" data-act="grpRandom">🎲 幫我想一組</button></div>
+    <p class="muted">⚠️ 知道代碼的人都能看和改你們的帳，請用別人猜不到的代碼，只告訴旅伴。</p>
+    <div class="actions"><button class="btn" data-act="grpJoin">確定</button></div>`);
+}
+function randomCode(){ const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8));
+  const c = [...r].map(x=>a[x % a.length]).join(''); return c.slice(0,4) + '-' + c.slice(4); }
+async function joinGroup(raw){
+  const code = normCode(raw);
+  if(code.length < 6) return toast('代碼至少要 6 個字');
+  if(!cloudOn()) return toast('雲端還在連線中，請稍候再試');
+  const local = S.trips.filter(t=>!t.cloud);
+  if(local.length && !confirm(`這台裝置上有 ${local.length} 個還沒共享的旅程（${local.map(t=>t.name).join('、')}），會一起上傳到群組，旅伴也會看到。確定？`)) return;
+  try{ S.group = {code, id: await groupIdOf(code)}; }catch(e){ return toast('這個瀏覽器不支援，請改用 Safari 或 Chrome'); }
+  local.forEach(uploadTrip);
+  S.trips.filter(t=>t.cloud).forEach(groupAdd);
+  save(); closeSheet(); watchGroup(); render();
+  toast('✓ 已加入群組，旅程會自動同步');
+}
+function leaveGroup(){
+  if(!confirm('離開群組？\n這台裝置上的旅程會保留，但之後旅伴新增的旅程不會再自動出現。')) return;
+  if(groupUnsub){ groupUnsub(); groupUnsub = null; }
+  delete S.group; save(); closeSheet(); render(); toast('已離開群組');
+}
 window.addEventListener('hashchange', () => cloudOn() ? handleJoin() : null);
 
 render();
